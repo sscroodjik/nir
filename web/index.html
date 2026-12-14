@@ -1,0 +1,70 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контур • Бэктестинг</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192f3e;background:#f1f5f7;font:14px Arial,sans-serif;font-variant-numeric:tabular-nums}header{background:#102e3a;color:white;padding:19px 4%;display:flex;align-items:center;gap:14px}header b{font-size:21px;letter-spacing:2px}header span{color:#bbced4}header a{margin-left:auto;color:#95edd3;text-decoration:none}
+main{width:94%;max-width:1510px;margin:24px auto;display:grid;grid-template-columns:262px minmax(0,1fr);gap:20px}article,aside,.kpi{background:white;border:1px solid #dfe7ea;border-radius:13px;padding:18px}aside{align-self:start}h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:0}p,small,summary,label,.label{color:#526a76}small{line-height:1.55}p{margin:5px 0 14px}label{display:block;font-size:13px}input,select,button{font:inherit;background:white;border-radius:7px;border:1px solid #ccdade;padding:9px;color:inherit;max-width:100%;cursor:pointer}select,input:not([type=checkbox]){width:100%;margin:5px 0 13px}input[type=checkbox]{accent-color:#087b68}hr{border:none;border-top:1px solid #e6ebee;margin:15px 0}button:hover,button.active{background:#ddf5ed;color:#065345}button.primary{background:#087665;color:white;font-weight:bold;width:100%;margin:15px 0;padding:13px}button.primary:hover{background:#06594c}.flex{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.pair,#rules{display:grid;grid-template-columns:1fr 1fr;gap:7px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi b{display:block;font-size:22px;margin-top:8px}.kpi:first-child{background:#143f49;color:#fff}.kpi:first-child .label{color:#b6e1d7}.label{font-size:13px}article{margin-top:15px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-size:13px;white-space:nowrap}th,td{padding:10px 9px;border-bottom:1px solid #e6edf0}th{font-weight:500;color:#526a76;background:#f5f8fa}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#f1f8f6}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}#legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 0;font-size:12px}canvas{width:100%;height:278px;display:block}#plot{position:relative}#tip{position:absolute;background:#fff;padding:10px;border:1px solid #cedce2;box-shadow:0 3px 12px #11223322;border-radius:8px;line-height:1.55;pointer-events:none;top:3px;font-size:12px}summary{cursor:pointer;font-weight:bold}#err{color:#a53621}#history button{width:100%;text-align:left;margin-top:7px;font-size:12px}.pos{color:#007361}.neg{color:#ac4425}#rank tbody tr{cursor:pointer}footer{margin:18px 0;color:#566b74;font-size:12px}a{color:#087665}#orders{max-height:350px}
+@media(max-width:900px){main{grid-template-columns:100%}.kpis{grid-template-columns:1fr 1fr}header span{display:none}.kpi b{font-size:18px}article{padding:12px}}
+</style>
+<header><svg width="35" height="28" viewBox="0 0 35 28"><path d="M1 22 L12 10 18 17 33 2 M15 26 L33 8" stroke="#68e1bb" stroke-width="3" fill="none"/></svg><b>КОНТУР</b><span> / &nbsp; Лаборатория торговых стратегий</span><a href="/panel.csv" download>Все 960 расчётов ↓</a></header>
+<main><aside><h2>Параметры расчёта</h2><hr>
+<form id="settings"><label>Рынок<select id="asset"><option>BTC</option><option>ETH</option><option>BNB</option><option>XRP</option><option>DOT</option><option value="CSV">Свой CSV</option></select></label>
+<div id="upload" hidden><label>Файл с колонками date,price<input type="file" id="file" accept=".csv"></label><label>Шаг данных<select id="frame"><option>1d</option><option>4h</option><option>1h</option></select></label><small>Первые 61 бар нужны для индикаторов. Время в UTC.</small></div>
+<label>Начало<input type="date" id="start" value="2021-01-01" required></label><label>Конец<input type="date" id="end" value="2025-12-31" required></label>
+<label>Стартовый капитал<input id="capital" type="number" value="10000" min="1" max="1000000000" required></label>
+<div class="pair"><label>Комиссия, %<input id="fee" type="number" value="0.1" step="0.001" min="0" max="5" required></label><label>Задержка<select id="lag"><option value="1">1 бар</option><option value="2">2 бара</option></select></label></div>
+<hr><h2>Стратегии</h2><br><div id="rules"></div>
+<button class="primary" id="go">Запустить расчёт →</button><div id="err" role="alert"></div></form>
+<small>Одна позиция без плеча. Комиссия учитывается при покупке и продаже.</small><hr><details><summary>История запусков</summary><div id="history"></div></details></aside>
+<section><h1 id="title">Сравнение стратегий</h1><p id="subtitle">Загрузка данных…</p>
+<div class="kpis" id="cards"></div>
+<article><div class="flex"><h2>Динамика портфеля</h2><div><button id="equity" class="active">Капитал</button> <button id="draw">Просадка, %</button></div></div><div id="legend"></div><div id="plot"><canvas id="chart"></canvas><div id="tip" hidden></div></div></article>
+<article><div class="flex"><h2>Результаты стратегий</h2><button id="export">Скачать CSV ↓</button></div><p>Нажмите на строку, чтобы открыть журнал сделок.</p><div class="scroll"><table id="rank"></table></div></article>
+<article><details id="journal"><summary id="ordtitle">Журнал операций</summary><br><button id="saveorders">Скачать операции ↓</button><div id="orders" class="scroll"></div></details></article>
+<footer>Данные по умолчанию — <a href="https://github.com/coinmetrics/data">Coin Metrics</a>, PriceUSD · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · Выбраны даты и цены. Исторический эксперимент, без реальных заявок.</footer></section></main>
+<script>
+const $=id=>document.getElementById(id), names=['Hold','SMA','EMA','RSI','MACD','Bollinger','Momentum','Donchian'],palette=['#007765','#3156c6','#c26118','#884eae','#b33561','#268cb0','#807128','#647683'];
+const fmt=x=>x==null?'—':x.toLocaleString('ru-RU',{maximumFractionDigits:2}),fields=['rule','final','ret','mdd','sharpe','sortino','volatility','cycles','fees','win','exposure','best','worst'],heads=['Правило','Итог','Доход, %','Просадка, %','Шарп','Сортино','Волат., %','Циклы','Сборы','Успех, %','В рынке, %','Лучший бар, %','Худший бар, %'];
+let data,params,mode='values',chosen,hover=-1;
+$('rules').innerHTML=names.map(n=>'<label><input type="checkbox" checked value="'+n+'">'+n+'</label>').join('');
+$('asset').onchange=()=>$('upload').hidden=$('asset').value!='CSV';
+function dot(rule){return '<i class="dot" style="background:'+palette[names.indexOf(rule)]+'"></i>'+rule}
+function graph(){
+ if(!data)return;
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio;
+ c.width=w*k;c.height=h*k;ctx.scale(k,k);ctx.font='11px Arial';ctx.fillStyle='#54707e';
+ let max=1;for(let r of data.results)for(let y of r[mode])max=Math.max(max,y);max*=1.04;
+ const N=data.dates.length,X=i=>64+(w-81)*i/(N-1),Y=y=>mode=='dd'?14+(h-44)*y/max:h-30-(h-44)*y/max;
+ for(let j=0;j<=4;j++){let v=max*j/4;ctx.fillText(fmt(Math.round(v*10)/10),1,Y(v)+4);ctx.strokeStyle='#e2eaed';ctx.beginPath();ctx.moveTo(64,Y(v));ctx.lineTo(w-17,Y(v));ctx.stroke()}
+ let ticks=w<500?2:5;for(let j=0;j<=ticks;j++){let i=Math.round((N-1)*j/ticks);ctx.fillText(data.dates[i].slice(0,10),Math.min(w-65,X(i)-23),h-6)}
+ for(let r of [...data.results].reverse()){ctx.strokeStyle=palette[names.indexOf(r.stats.rule)];ctx.lineWidth=r==data.results[0]?2:1.2;ctx.beginPath();r[mode].forEach((v,i)=>ctx.lineTo(X(i),Y(v)));ctx.stroke()}
+ if(hover>=0){ctx.strokeStyle='#526873';ctx.beginPath();ctx.moveTo(X(hover),12);ctx.lineTo(X(hover),h-28);ctx.stroke()}
+}
+$('chart').onpointermove=e=>{if(!data)return;const w=e.target.clientWidth;hover=Math.round(Math.max(0,Math.min(1,(e.offsetX-64)/(w-81)))*(data.dates.length-1));let tip=$('tip');tip.hidden=false;tip.style.left=(e.offsetX>w/2?4:w-205)+'px';tip.innerHTML='<b>'+data.dates[hover]+'</b>'+data.results.map(r=>'<br>'+dot(r.stats.rule)+' • '+fmt(r[mode][hover])).join('');graph()};
+$('chart').onpointerleave=()=>{hover=-1;$('tip').hidden=true;graph()};
+window.onresize=graph;
+for(let id of ['draw','equity'])$(id).onclick=()=>{mode=id=='draw'?'dd':'values';for(let j of ['draw','equity'])$(j).classList.toggle('active',j==id);graph()};
+function journal(r){
+ chosen=r;$('ordtitle').textContent='Журнал операций · '+r.stats.rule+' · '+r.orders.length;
+ $('orders').innerHTML='<table><tr><th>Дата</th><th>Операция</th><th>Цена</th><th>Объём</th><th>Комиссия</th></tr>'+r.orders.map(o=>'<tr>'+o.map(x=>'<td>'+(typeof x=='number'?x.toLocaleString('ru-RU',{maximumFractionDigits:6}):x)+'</td>').join('')+'</tr>').join('')+'</table>';
+}
+function show(){
+ let s=data.results[0].stats;
+ $('title').textContent=params.asset+(params.asset=='CSV'?'':' / USD')+' · Сравнение стратегий';
+ $('subtitle').textContent=params.start+' — '+params.end+'   /   '+data.dates.length+' баров   /   комиссия '+params.fee+' %   /   задержка '+params.lag+'   /   '+params.frame;
+ $('cards').innerHTML=[['Лидер по доходу',s.rule],['Конечный капитал',fmt(s.final)],['Доходность',fmt(s.ret)+' %'],['Макс. просадка',fmt(s.mdd)+' %']].map(([a,b])=>'<div class="kpi"><div class="label">'+a+'</div><b>'+b+'</b></div>').join('');
+ $('legend').innerHTML=data.results.map(r=>'<span>'+dot(r.stats.rule)+'</span>').join('');
+ $('rank').innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.results.map(r=>'<tr>'+fields.map(f=>'<td class="'+(f=='ret'?(r.stats[f]<0?'neg':'pos'):'')+'">'+(f=='rule'?dot(r.stats.rule):fmt(r.stats[f]))+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ $('rank').querySelectorAll('tbody tr').forEach((tr,i)=>tr.onclick=()=>{journal(data.results[i]);$('journal').open=true;$('journal').scrollIntoView({behavior:'smooth'})});
+ journal(data.results[0]);$('journal').open=false;hover=-1;graph();
+ $('history').replaceChildren();data.history.forEach(h=>{let b=document.createElement('button');b.textContent=h.asset+' · '+h.start+' / '+h.end+' · '+h.stats[0].rule+' '+fmt(h.stats[0].ret)+' %';b.onclick=()=>{for(let f of ['asset','start','end','capital','lag','frame'])$(f).value=h[f];$('fee').value=+(100*h.fee).toFixed(4);$('asset').onchange();document.querySelectorAll('#rules input').forEach(x=>x.checked=h.stats.some(r=>r.rule==x.value));if(h.asset=='CSV')$('err').textContent='Выберите исходный CSV и запустите расчёт';else $('settings').requestSubmit()};$('history').append(b)})
+}
+async function run(e){if(e)e.preventDefault();$('err').textContent='';$('go').disabled=true;
+ try{let p=Object.fromEntries(['asset','start','end','fee','lag','capital','frame'].map(x=>[x,$(x).value]));p.rules=Array.from(document.querySelectorAll('#rules input:checked'),x=>x.value);
+ if(p.asset=='CSV'){if(!$('file').files.length)throw Error('Выберите файл');p.csv=await $('file').files[0].text()}else p.frame='1d';
+ let res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}),d=await res.json();if(!res.ok)throw Error(d.error);data=d;params=p;show()
+ }catch(err){$('err').textContent=err.message}finally{$('go').disabled=false}}
+function download(name,rows){const u=URL.createObjectURL(new Blob([rows.map(x=>x.join(',')).join('\n')],{type:'text/csv'}));let a=document.createElement('a');a.href=u;a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),500)}
+$('export').onclick=()=>{if(data)download('comparison',[['asset','frame','start','end','fee_pct','lag','capital',...fields],...data.results.map(r=>[params.asset,params.frame,params.start,params.end,params.fee,params.lag,params.capital,...fields.map(f=>r.stats[f])])])};
+$('saveorders').onclick=()=>{if(chosen)download(chosen.stats.rule,[['date','side','price','quantity','fee'],...chosen.orders])};
+$('settings').onsubmit=run;run()
+</script></html>
